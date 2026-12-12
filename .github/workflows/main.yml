@@ -1,0 +1,54 @@
+
+name: Build Transferny Sled APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Extract game
+        run: |
+          mkdir extracted
+          ZIP=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
+          test -n "$ZIP"
+          unzip -q "$ZIP" -d extracted
+          INDEX=$(find extracted -type f -name index.html | head -n 1)
+          test -n "$INDEX"
+          echo "WEBROOT=$(dirname "$INDEX")" >> $GITHUB_ENV
+
+      - name: Create Android app
+        run: |
+          npm install -g cordova
+          cordova create app com.denislav.transfernysled "Трансферный след"
+          cd app
+          rm -rf www
+          mkdir www
+          cp -a "$WEBROOT"/. www/
+          cordova platform add android@13.0.0
+          cordova build android --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Transferny-Sled-APK
+          path: app/platforms/android/app/build/outputs/apk/release/*.apk

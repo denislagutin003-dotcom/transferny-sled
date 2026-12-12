@@ -30,7 +30,7 @@ jobs:
       - name: Extract project
         run: |
           mkdir extracted
-          unzip -q transferny_sled_android_project.zip -d extracted
+          unzip -q transferny_sled_android_project-1.zip -d extracted
           PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -print -quit)")
           test -n "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV

@@ -3,9 +3,9 @@ name: Build Transferny Sled APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -21,34 +21,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          node-version: '20'
+          gradle-version: '8.9'
 
-      - name: Extract game
+      - name: Setup Android
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract project
         run: |
           mkdir extracted
-          ZIP=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
-          test -n "$ZIP"
-          unzip -q "$ZIP" -d extracted
-          INDEX=$(find extracted -type f -name index.html | head -n 1)
-          test -n "$INDEX"
-          echo "WEBROOT=$(dirname "$INDEX")" >> $GITHUB_ENV
+          unzip -q transferny_sled_android_project.zip -d extracted
+          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -print -quit)")
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Create Android app
+      - name: Build APK
         run: |
-          npm install -g cordova
-          cordova create app com.denislav.transfernysled "Трансферный след"
-          cd app
-          rm -rf www
-          mkdir www
-          cp -a "$WEBROOT"/. www/
-          cordova platform add android@13.0.0
-          cordova build android --release
+          cd "$PROJECT_DIR"
+          gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Transferny-Sled-APK
-          path: app/platforms/android/app/build/outputs/apk/release/*.apk
+          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
